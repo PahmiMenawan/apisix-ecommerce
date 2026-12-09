@@ -1,0 +1,51 @@
+apisix:
+  node_listen: 9080
+  extra_lua_path: "/opt/custom/?.lua"
+
+deployment:
+  role: traditional
+  role_traditional:
+    config_provider: etcd
+  admin:
+    enable_admin_ui: true
+    admin_listen:
+      ip: 0.0.0.0
+      port: 9180
+    allow_admin:
+      - 0.0.0.0/0
+    admin_key:
+      - name: admin
+        role: admin
+        key: prikitiw
+  etcd:
+    host:
+      - "http://etcd:2379"
+    prefix: /apisix
+    timeout: 30
+
+plugin_attr:
+  prometheus:
+    export_addr:
+      ip: 0.0.0.0
+      port: 9091
+    metrics:
+      http_status:
+        extra_labels:
+          - upstream_addr: $upstream_addr
+
+# Daftar ini MENGGANTIKAN daftar plugin bawaan: yang tidak tercantum tidak aktif
+plugins:
+  - cors
+  - jwt-auth
+  - traffic-split
+  - api-breaker
+  - response-rewrite
+  - proxy-rewrite
+  - prometheus
+  - public-api
+  - limit-count
+  - serverless-pre-function
+  - grpc-transcode
+  - grpc-web
+  - payload-decoder
+  - file-logger

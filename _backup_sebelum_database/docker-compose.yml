@@ -1,0 +1,35 @@
+services:
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.17
+    command: >
+      etcd --name etcd0 --data-dir /etcd-data
+      --listen-client-urls http://0.0.0.0:2379
+      --advertise-client-urls http://etcd:2379
+    volumes:
+      - etcd-data:/etcd-data
+
+  apisix:
+    image: apache/apisix:latest
+    depends_on:
+      - etcd
+    ports:
+      - "9080:9080"   # gateway (traffic dari Vue)
+      - "9180:9180"   # Admin API + Dashboard
+      - "9091:9091"   # metrics Prometheus
+    volumes:
+      - ./apisix_conf/config.yaml:/usr/local/apisix/conf/config.yaml:ro
+      - ./custom_plugins:/opt/custom:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  prometheus:
+    image: prom/prometheus:latest
+    depends_on:
+      - apisix
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus_conf/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+volumes:
+  etcd-data:

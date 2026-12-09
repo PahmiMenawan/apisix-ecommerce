@@ -1,0 +1,52 @@
+services:
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.17
+    command: >
+      etcd --name etcd0 --data-dir /etcd-data
+      --listen-client-urls http://0.0.0.0:2379
+      --advertise-client-urls http://etcd:2379
+    volumes:
+      - etcd-data:/etcd-data
+
+  apisix:
+    image: apache/apisix:latest
+    depends_on:
+      - etcd
+    ports:
+      - "9080:9080"   # gateway (traffic dari Vue)
+      - "9180:9180"   # Admin API + Dashboard
+      - "9091:9091"   # metrics Prometheus
+    volumes:
+      - ./apisix_conf/config.yaml:/usr/local/apisix/conf/config.yaml:ro
+      - ./custom_plugins:/opt/custom:ro
+      - ./logs:/opt/logs      # file log dari plugin file-logger
+    environment:
+      TZ: WIB-7             # jam di log memakai WIB (UTC+7)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  prometheus:
+    image: prom/prometheus:latest
+    depends_on:
+      - apisix
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus_conf/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  db:
+    image: postgres:15
+    environment:
+      # Kredensial khusus lab, samakan dengan php-service/config.php dan go-service/main.go
+      POSTGRES_DB: ecommerce
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab_password
+    ports:
+      - "127.0.0.1:5433:5432"   # 5432 sudah dipakai di laptop ini
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+volumes:
+  etcd-data:
+  db-data:
